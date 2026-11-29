@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desvie dos Blocos</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #10121c;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 { color: #55e6ff; }
+#game {
+  width: 340px;
+  height: 480px;
+  background: #202638;
+  border: 3px solid #55e6ff;
+  margin: 15px auto;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#player {
+  width: 38px;
+  height: 38px;
+  background: #55e6ff;
+  position: absolute;
+  bottom: 15px;
+  left: 150px;
+  border-radius: 8px;
+  box-shadow: 0 0 15px #55e6ff;
+}
+.enemy {
+  width: 38px;
+  height: 38px;
+  background: #ff4757;
+  position: absolute;
+  top: -40px;
+  border-radius: 7px;
+}
+#score { font-size: 22px; }
+button {
+  padding: 12px 22px;
+  background: #55e6ff;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px;
+}
+.controls button { width: 75px; }
+#message { color: #ffcc55; }
+</style>
+</head>
+<body>
+
+<h1>DESVIE DOS BLOCOS</h1>
+<p id="score">Pontuação: 0</p>
+
+<div id="game">
+  <div id="player"></div>
+</div>
+
+<p id="message">Clique em iniciar para jogar!</p>
+<button onclick="startGame()">INICIAR</button>
+
+<div class="controls">
+  <button onclick="move(-1)">◀</button>
+  <button onclick="move(1)">▶</button>
+</div>
+
+<p>Use ← → ou A e D para movimentar.</p>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreText = document.getElementById("score");
+const message = document.getElementById("message");
+
+let x = 150;
+let score = 0;
+let enemies = [];
+let running = false;
+let animation;
+let lastSpawn = 0;
+
+function move(direction) {
+  if (!running) return;
+  x += direction * 25;
+  x = Math.max(0, Math.min(302, x));
+  player.style.left = x + "px";
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") move(-1);
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") move(1);
+});
+
+function startGame() {
+  cancelAnimationFrame(animation);
+  enemies.forEach(e => e.element.remove());
+  enemies = [];
+  x = 150;
+  score = 0;
+  lastSpawn = 0;
+  running = true;
+  player.style.left = x + "px";
+  message.textContent = "Desvie dos blocos!";
+  scoreText.textContent = "Pontuação: 0";
+  requestAnimationFrame(loop);
+}
+
+function spawnEnemy() {
+  const el = document.createElement("div");
+  el.className = "enemy";
+  let pos = Math.random() * 302;
+  el.style.left = pos + "px";
+  game.appendChild(el);
+  enemies.push({ element: el, x: pos, y: -40 });
+}
+
+function loop(time) {
+  if (!running) return;
+
+  if (time - lastSpawn > Math.max(300, 900 - score * 3)) {
+    spawnEnemy();
+    lastSpawn = time;
+  }
+
+  enemies.forEach(enemy => {
+    enemy.y += 3 + score * 0.04;
+    enemy.element.style.top = enemy.y + "px";
+
+    if (
+      enemy.y + 38 > 427 &&
+      enemy.y < 465 &&
+      enemy.x < x + 38 &&
+      enemy.x + 38 > x
+    ) {
+      gameOver();
+    }
+  });
+
+  enemies = enemies.filter(enemy => {
+    if (enemy.y > 490) {
+      enemy.element.remove();
+      score++;
+      scoreText.textContent = "Pontuação: " + score;
+      return false;
+    }
+    return true;
+  });
+
+  if (running) animation = requestAnimationFrame(loop);
+}
+
+function gameOver() {
+  running = false;
+  cancelAnimationFrame(animation);
+  message.textContent = "Fim de jogo! Pontuação: " + score;
+}
+</script>
+</body>
+</html>
