@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playbox</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #11121c;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 24px;
+  background: #1c1d2c;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 25px;
+}
+
+.subtitle { color: #aaa; }
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 20px;
+  margin-top: 30px;
+}
+
+.game {
+  background: #202236;
+  border-radius: 15px;
+  padding: 12px;
+  cursor: pointer;
+  border: 1px solid #34364d;
+  transition: .2s;
+}
+
+.game:hover {
+  transform: translateY(-5px);
+  border-color: #9175ff;
+}
+
+.game img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.game p {
+  text-align: center;
+  font-weight: bold;
+}
+
+.empty {
+  color: #aaa;
+  text-align: center;
+  padding: 50px 10px;
+  grid-column: 1 / -1;
+}
+
+#player {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #111;
+  z-index: 10;
+}
+
+#player iframe {
+  width: 100%;
+  height: calc(100% - 55px);
+  border: none;
+  background: white;
+}
+
+#close {
+  height: 55px;
+  width: 100%;
+  background: #202236;
+  color: white;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>🎮 Playbox</header>
+
+<main>
+  <h1>Biblioteca de jogos</h1>
+  <p class="subtitle">Escolha um jogo e divirta-se!</p>
+
+  <div class="games" id="games">
+    <div class="empty">Carregando jogos...</div>
+  </div>
+</main>
+
+<div id="player">
+  <button id="close" onclick="closeGame()">✕ Voltar</button>
+  <iframe id="gameFrame" title="Jogo"></iframe>
+</div>
+
+<script>
+const GITHUB_USER = "SEU_USUARIO";
+const REPOSITORY = "jogos";
+const BRANCH = "main";
+
+const API_URL =
+  `https://api.github.com/repos/${GITHUB_USER}/${REPOSITORY}/contents`;
+
+const RAW_URL =
+  `https://raw.githubusercontent.com/${GITHUB_USER}/${REPOSITORY}/${BRANCH}`;
+
+const gamesContainer = document.getElementById("games");
+
+async function loadGames() {
+  gamesContainer.innerHTML =
+    '<div class="empty">Carregando jogos...</div>';
+
+  try {
+    const response = await fetch(API_URL);
+
+    if (!response.ok) {
+      throw new Error("Não foi possível acessar o repositório.");
+    }
+
+    const files = await response.json();
+
+    const folders = files.filter(file =>
+      file.type === "dir"
+    );
+
+    gamesContainer.innerHTML = "";
+
+    let total = 0;
+
+    for (const folder of folders) {
+      try {
+        const metadataURL =
+          `${RAW_URL}/${encodeURIComponent(folder.name)}/metadata.json`;
+
+        const metadataResponse = await fetch(metadataURL);
+
+        if (!metadataResponse.ok) continue;
+
+        const game = await metadataResponse.json();
+
+        const baseURL =
+          `${RAW_URL}/${encodeURIComponent(folder.name)}`;
+
+        const card = document.createElement("div");
+        card.className = "game";
+
+        const img = document.createElement("img");
+        img.src = `${baseURL}/${encodeURIComponent(game.arquivo_icone)}`;
+        img.alt = game.nome;
+
+        const name = document.createElement("p");
+        name.textContent = game.nome;
+
+        card.appendChild(img);
+        card.appendChild(name);
+
+        card.onclick = () => {
+          openGame(
+            `${baseURL}/${game.arquivo_jogo}`
+          );
+        };
+
+        gamesContainer.appendChild(card);
+        total++;
+
+      } catch (error) {
+        console.error("Erro no jogo:", folder.name, error);
+      }
+    }
+
+    if (total === 0) {
+      gamesContainer.innerHTML =
+        '<div class="empty">🎮 Nenhum jogo encontrado.</div>';
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    gamesContainer.innerHTML =
+      '<div class="empty">Erro ao carregar a biblioteca.</div>';
+  }
+}
+
+function openGame(url) {
+  document.getElementById("gameFrame").src = url;
+  document.getElementById("player").style.display = "block";
+}
+
+function closeGame() {
+  document.getElementById("gameFrame").src = "about:blank";
+  document.getElementById("player").style.display = "none";
+}
+
+loadGames();
+</script>
+
+</body>
+</html>
